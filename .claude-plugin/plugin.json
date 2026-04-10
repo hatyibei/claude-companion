@@ -1,0 +1,7 @@
+{
+  "name": "claude-companion",
+  "description": "AIコンパニオンをClaude Codeに常駐させるプラグイン。名前・性格を自由に設定、Haikuが毎回違うセリフを生成。公式/buddyの精神的後継。",
+  "version": "1.0.0",
+  "author": "hatyibei",
+  "license": "MIT"
+}
