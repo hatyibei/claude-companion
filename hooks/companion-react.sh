@@ -99,8 +99,8 @@ if command -v claude > /dev/null 2>&1; then
 
   if [ -n "$MSG" ]; then
     echo "$NOW" > "$COOLDOWN_FILE"
-    MSG_ESC=$(companion_json_escape "$MSG")
-    echo "{\"systemMessage\": ${MSG_ESC}}"
+    # statusLine キャッシュに書き込み（会話履歴を汚さずステータスバーに表示）
+    echo "${COMP_NAME} ${MSG}" > /tmp/companion-status-cache
     exit 0
   fi
 fi
