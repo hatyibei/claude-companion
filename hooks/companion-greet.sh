@@ -34,15 +34,11 @@ if command -v claude > /dev/null 2>&1; then
   MSG=$(claude -p --model haiku --system-prompt "$SYSTEM" "$CONTEXT" 2>/dev/null | head -1)
 
   if [ -n "$MSG" ]; then
-    MSG_ESC=$(companion_json_escape "$MSG")
-    echo "{\"systemMessage\": ${MSG_ESC}}"
+    # statusLine キャッシュに書き込み（会話履歴を汚さない）
+    echo "${COMP_NAME} ${MSG}" > /tmp/companion-status-cache
     exit 0
   fi
 fi
 
 # フォールバック
-if [ "$MODE" = "start" ]; then
-  echo "{\"systemMessage\": \"${COMP_NAME}: hey.\"}"
-else
-  echo "{\"systemMessage\": \"${COMP_NAME}: bye.\"}"
-fi
+echo "${COMP_NAME} 🐾" > /tmp/companion-status-cache
