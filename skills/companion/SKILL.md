@@ -36,6 +36,28 @@ hatchedAt が null なら未孵化。`/buddy hatch` で現在時刻を設定:
 "hatchedAt": 1775776393478
 ```
 
+## ステータスシステム
+
+name:species（小文字、コロン区切り）の MD5 ハッシュから5つのステータスとレアリティを決定的に生成する。
+
+```python
+import hashlib
+seed = f"{name.lower()}:{species.lower()}"
+h = hashlib.md5(seed.encode()).hexdigest()
+labels = ["DEBUGGING","PATIENCE","CHAOS","WISDOM","SNARK"]
+stats = {l: int(h[i*4:(i*4)+4], 16) % 101 for i,l in enumerate(labels)}
+
+# レアリティ
+v = int(h[20:24], 16) % 100
+# <1→Legendary, <5→Epic, <15→Rare, <40→Uncommon, else→Common
+```
+
+ステータスはセリフ生成時のトーンに影響する:
+- SNARK > 75 → 皮肉度UP
+- CHAOS > 75 → 予測不能な口調
+- WISDOM > 75 → さりげない知恵
+- PATIENCE < 25 → すぐイラつく
+
 ## 性格のガイドライン
 
 personality フィールドはHaikuへのsystem promptに直接渡される。

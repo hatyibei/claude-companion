@@ -1,6 +1,6 @@
 ---
 description: "コンパニオンのステータスを表示・設定変更"
-argument-hint: "[status | rename <名前> | personality <性格> | species <種族> | language <ja|en>]"
+argument-hint: "[status | card | pet | rename <名前> | personality <性格> | species <種族> | language <ja|en>]"
 ---
 
 # /buddy
@@ -42,6 +42,59 @@ companion.json の language を変更。コンパニオンの発話言語が切�
 ### `/buddy hatch`
 hatchedAt を現在時刻で設定（初回孵化）。
 既に孵化済みなら「もう孵化してるよ」と返す。
+
+### `/buddy card`
+
+ステータスカードを表示。以下の Python を実行してステータスとレアリティを算出し、ASCII アートで表示する:
+
+```python
+import hashlib, json
+with open('$CLAUDE_PLUGIN_ROOT/companion.json') as f:
+    d = json.load(f)
+name, species = d['name'], d['species']
+hatched = d.get('hatchedAt', 'unknown')
+
+seed = f"{name.lower()}:{species.lower()}"
+h = hashlib.md5(seed.encode()).hexdigest()
+labels = ["DEBUGGING","PATIENCE","CHAOS","WISDOM","SNARK"]
+stats = {l: int(h[i*4:(i*4)+4], 16) % 101 for i,l in enumerate(labels)}
+
+v = int(h[20:24], 16) % 100
+rarity = "Legendary" if v<1 else "Epic" if v<5 else "Rare" if v<15 else "Uncommon" if v<40 else "Common"
+rarity_mark = {"Legendary":"⭐","Epic":"💜","Rare":"💙","Uncommon":"✦","Common":"·"}[rarity]
+
+emoji_map = {"duck":"🦆","cat":"🐱","dog":"🐶","owl":"🦉","fox":"🦊","dragon":"🐉",
+             "penguin":"🐧","turtle":"🐢","rabbit":"🐰","octopus":"🐙","ghost":"👻","robot":"🤖"}
+emoji = emoji_map.get(species, "🐾")
+```
+
+出力フォーマット:
+
+```
+╔══════════════════════════════╗
+║  {emoji}  {name}
+║  {species}  {rarity_mark} {rarity}
+╠══════════════════════════════╣
+║ DEBUGGING {bar}  {value}
+║ PATIENCE  {bar}  {value}
+║ CHAOS     {bar}  {value}
+║ WISDOM    {bar}  {value}
+║ SNARK     {bar}  {value}
+╠══════════════════════════════╣
+║ Hatched: {hatchedAt}
+╚══════════════════════════════╝
+```
+
+バーは10文字幅: `█` × (value // 10), `░` × (10 - value // 10)。
+
+### `/buddy pet`
+
+コンパニオンを撫でる。`claude -p --model haiku` を以下で呼び出す:
+
+- system prompt: lib/companion-lib.sh の companion_system_prompt を使用
+- context: 「撫でられた。嬉しそうにリアクションして。絵文字1つ+一言。」
+
+結果をそのまま表示する。
 
 ## 変更の反映
 
