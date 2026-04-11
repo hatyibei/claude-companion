@@ -1,11 +1,13 @@
 #!/bin/bash
-# buddy-card.sh — ステータスカード表示（LLM不要、純粋な計算）
+# buddy-card.sh — ステータスカード表示（ASCIIアート付き）
 set -euo pipefail
 PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}"
 COMPANION_FILE="${PLUGIN_ROOT}/companion.json"
 
 python3 -c "
-import hashlib, json, os
+import hashlib, json, sys
+sys.path.insert(0, '${PLUGIN_ROOT}/lib')
+from sprites import get_sprite
 
 with open('${COMPANION_FILE}') as f:
     d = json.load(f)
@@ -21,23 +23,32 @@ v = int(h[20:24], 16) % 100
 rarity = 'Legendary' if v<1 else 'Epic' if v<5 else 'Rare' if v<15 else 'Uncommon' if v<40 else 'Common'
 rarity_mark = {'Legendary':'⭐','Epic':'💜','Rare':'💙','Uncommon':'✦','Common':'·'}[rarity]
 
-emoji_map = {'duck':'🦆','cat':'🐱','dog':'🐶','owl':'🦉','fox':'🦊','dragon':'🐉',
-             'penguin':'🐧','turtle':'🐢','rabbit':'🐰','octopus':'🐙','ghost':'👻','robot':'🤖'}
-emoji = emoji_map.get(species, '🐾')
+sprite = get_sprite(species)
 
 def bar(val):
     filled = val // 10
     return '█' * filled + '░' * (10 - filled)
 
-print('╔══════════════════════════════╗')
-print(f'║  {emoji}  {name:<25}║')
-print(f'║  {species:<6}{rarity_mark} {rarity:<19}║')
-print('╠══════════════════════════════╣')
+W = 40
+print('╔' + '═' * W + '╗')
+
+# スプライト + 名前/種族を横並び
+info_lines = [
+    f'{name}',
+    f'{species}  {rarity_mark} {rarity}',
+    '',
+    f'Hatched: {hatched[:10] if hatched != \"unknown\" else \"unknown\"}',
+]
+for i in range(max(len(sprite), len(info_lines))):
+    s = sprite[i] if i < len(sprite) else '            '
+    info = info_lines[i] if i < len(info_lines) else ''
+    line = f'  {s:<12} {info}'
+    print(f'║{line:<{W}}║')
+
+print('╠' + '═' * W + '╣')
 for l in labels:
     v = stats[l]
-    print(f'║ {l:<10}{bar(v)}  {v:<4}║')
-print('╠══════════════════════════════╣')
-h_display = hatched[:10] if hatched != 'unknown' else 'unknown'
-print(f'║ Hatched: {h_display:<20}║')
-print('╚══════════════════════════════╝')
+    line = f'  {l:<10} {bar(v)}  {v}'
+    print(f'║{line:<{W}}║')
+print('╚' + '═' * W + '╝')
 "
